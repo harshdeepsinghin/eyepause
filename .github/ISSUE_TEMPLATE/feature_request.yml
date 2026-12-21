@@ -1,0 +1,50 @@
+name: Feature request
+description: Suggest an idea or improvement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping improve EyePause! Please describe the problem you want solved before jumping to a specific implementation.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: Describe your workflow or the annoyance you're hitting.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: What would you like EyePause to do?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Any workarounds or other approaches you've tried.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Timers and break rhythm
+        - Sounds
+        - Settings and menu
+        - Call / fullscreen detection
+        - Packaging, docs, or developer experience
+        - Other
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and discussions before opening this one.
+          required: true
+        - label: This request respects EyePause's local-only, no-account, no-network approach.
+          required: true

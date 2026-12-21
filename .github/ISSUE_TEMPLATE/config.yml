@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/harshdeepsinghin/eyepause/security/advisories/new
+    about: Please report security issues privately instead of opening a public issue.
+  - name: Contributing guide
+    url: https://github.com/harshdeepsinghin/eyepause/blob/main/CONTRIBUTING.md
+    about: Development setup, guidelines, and pull request checklist.
+  - name: Releases
+    url: https://github.com/harshdeepsinghin/eyepause/releases
+    about: Download the latest universal macOS build.

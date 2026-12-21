@@ -1,0 +1,57 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and publish release
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Run tests
+        run: ./scripts/test.sh
+
+      - name: Build universal release archive
+        run: ./scripts/release.sh
+
+      - name: Verify artifacts
+        run: |
+          VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Support/Info.plist)"
+          ARCHS="$(lipo -archs dist/EyePause.app/Contents/MacOS/EyePause)"
+          echo "Architectures: $ARCHS"
+          [[ "$ARCHS" == *arm64* && "$ARCHS" == *x86_64* ]]
+          codesign --verify --deep --strict --verbose=2 dist/EyePause.app
+          shasum -a 256 -c "dist/EyePause-${VERSION}.zip.sha256"
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Support/Info.plist)"
+          ZIP="dist/EyePause-${VERSION}.zip"
+          TAG="${GITHUB_REF_NAME}"
+          if [[ "$TAG" != "v${VERSION}" ]]; then
+            echo "Tag $TAG does not match Info.plist version v${VERSION}" >&2
+            exit 1
+          fi
+          cat > release-notes.md <<EOF
+          ## EyePause ${TAG#v}
+
+          Universal macOS app (Apple Silicon + Intel), macOS 13 or later.
+
+          Signing: this build is ad-hoc signed and not notarized. On another Mac, macOS may ask you to allow it in System Settings → Privacy & Security, or you can build from source with ./scripts/install.sh.
+
+          Checksum: see EyePause-${VERSION}.zip.sha256.
+          EOF
+          gh release create "$TAG" "$ZIP" "$ZIP.sha256" \
+            --title "EyePause ${TAG#v}" \
+            --notes-file release-notes.md \
+            --verify-tag

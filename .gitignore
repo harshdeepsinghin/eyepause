@@ -1,0 +1,9 @@
+.build/
+.swiftpm/
+dist/
+DerivedData/
+.DS_Store
+*.xcuserstate
+
+# Internal working notes, not part of the published project.
+docs/superpowers/
