@@ -29,7 +29,7 @@ jobs:
           echo "Architectures: $ARCHS"
           [[ "$ARCHS" == *arm64* && "$ARCHS" == *x86_64* ]]
           codesign --verify --deep --strict --verbose=2 dist/EyePause.app
-          shasum -a 256 -c "dist/EyePause-${VERSION}.zip.sha256"
+          ( cd dist && shasum -a 256 -c "EyePause-${VERSION}.zip.sha256" )
 
       - name: Publish GitHub Release
         env:

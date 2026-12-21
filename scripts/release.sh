@@ -41,7 +41,9 @@ fi
 echo "==> Creating distributable archive"
 rm -f "$ZIP"
 ditto -c -k --keepParent "$APP" "$ZIP"
-shasum -a 256 "$ZIP" > "$ZIP.sha256"
+# Store only the file name so the checksum verifies after download from any directory.
+ZIP_NAME="$(basename "$ZIP")"
+( cd "$(dirname "$ZIP")" && shasum -a 256 "$ZIP_NAME" > "${ZIP_NAME}.sha256" )
 
 echo "Release artifacts:"
 echo "  $ZIP"

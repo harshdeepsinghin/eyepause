@@ -47,7 +47,7 @@ Verify the result:
 ```sh
 codesign --verify --deep --strict --verbose=2 dist/EyePause.app
 spctl --assess --type execute --verbose=2 dist/EyePause.app
-shasum -a 256 -c "dist/EyePause-$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Support/Info.plist).zip.sha256"
+( cd dist && shasum -a 256 -c "EyePause-$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' ../Support/Info.plist).zip.sha256" )
 ```
 
 ## 3. Tag and publish
