@@ -10,6 +10,9 @@ NOTARY_PROFILE="${NOTARY_PROFILE:-}"
 # Release artifacts are universal (Apple Silicon + Intel) by default.
 UNIVERSAL="${UNIVERSAL:-1}"
 
+echo "==> Checking privacy guarantees"
+./scripts/check-privacy.sh
+
 echo "==> Running tests"
 ./scripts/test.sh
 

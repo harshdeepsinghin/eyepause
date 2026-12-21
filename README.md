@@ -37,8 +37,9 @@ your Mac.
 - **Strict mode, pause, stats, Open at Login** — opt-in strict mode (no Skip/Esc/Snooze), pause
   for 15 minutes / 1 hour / until 9:00 AM, today's completed/skipped/snoozed counts, and macOS
   login-item approval handling.
-- **Local-only and private** — no account, analytics, ads, crash uploader, or network code. See
-  [PRIVACY.md](PRIVACY.md).
+- **Local-only, purpose-limited and private** — no account, analytics, ads, crash uploader, or
+  network code. No TCC permission prompts, no entitlements, no background login item unless you
+  opt in, and system probes only run when their feature needs them. See [PRIVACY.md](PRIVACY.md).
 
 ## Screenshots
 
@@ -152,15 +153,29 @@ with explicit system/bundled file resolution, fallback handling, and local loggi
 Settings and daily stats live in the `com.eyepause.app` defaults domain (the app bundle's standard
 defaults; the raw SwiftPM binary uses the same ID as a named suite).
 
-## Privacy and permissions
+## Privacy, purpose limitation and permissions
 
 EyePause collects **no data** and makes **no network requests**. Preferences and daily counts stay
 in local `UserDefaults`; diagnostic messages go only to the local unified log. EyePause does not
 request Screen Recording, Accessibility, microphone, or camera permissions and never records
-audio, video, or screen contents. Call/fullscreen detection reads only device-running flags and
-public window metadata. The app bundle ships an Apple privacy manifest
-(`PrivacyInfo.xcprivacy`) declaring no tracking and no collected data. Read the full
-[Privacy Policy](PRIVACY.md).
+audio, video, or screen contents.
+
+**Purpose limitation:** every system probe is gated by the feature that needs it. Camera,
+microphone, and fullscreen checks only run when a break is imminent (about 10.5 seconds before),
+showing its heads-up, or held/queued. Audio output is checked for the natural-break reset only
+after idle reaches your away-reset threshold, and for a fullscreen browser only while that browser
+is frontmost and playing audio. Results stay in memory and are never persisted.
+
+**Least privilege by default:** no TCC permissions or usage descriptions, no entitlements or
+temporary exceptions, no network/file-access capabilities, no helpers or launch agents, and
+**Open at Login is off** until you enable it. Call and fullscreen suppression are **on** by
+default. The app bundle ships an Apple privacy manifest (`PrivacyInfo.xcprivacy`) declaring no
+tracking and no collected data, and CI runs [`scripts/check-privacy.sh`](scripts/check-privacy.sh)
+to enforce these guarantees.
+
+The app is not App Sandboxed because the sandbox blocks the CoreMediaIO device-running query used
+for camera-in-use detection; the full rationale and signal-by-signal purpose table are in
+[PRIVACY.md](PRIVACY.md).
 
 ## Known limitations
 
@@ -186,7 +201,8 @@ public window metadata. The app bundle ships an Apple privacy manifest
 ## Development
 
 ```sh
-./scripts/test.sh                  # 105 tests (swift-testing; works with CommandLineTools only)
+./scripts/test.sh                  # 107 tests (swift-testing; works with CommandLineTools only)
+./scripts/check-privacy.sh         # privacy manifest, permissions, network/telemetry and defaults audit
 ./scripts/build-app.sh             # ad-hoc signed dist/EyePause.app
 UNIVERSAL=1 ./scripts/build-app.sh # universal arm64 + x86_64 build
 ./scripts/install.sh               # build, install to /Applications, launch
@@ -219,13 +235,14 @@ Dev-only flags:
 ### Project layout
 
 - `Sources/EyePauseCore/BreakEngine.swift` — pure time/state machine (unit-tested).
+- `Sources/EyePauseCore/ProbePolicy.swift` — purpose-limited gating for optional system probes.
 - `Sources/EyePauseCore/AlertSound.swift` — 30-sound catalog (system + bundled originals).
 - `Sources/EyePause/` — AppKit status bar, SwiftUI cards/pill/welcome/Settings, SoundPlayer,
   SystemContext, AppSettings/AppInfo/LoginItem, stats.
 - `Support/` — `Info.plist`, `PrivacyInfo.xcprivacy`, `AppIcon.icns`, and the 16 generated WAV
   tones in `Support/Sounds/`.
-- `Tests/EyePauseCoreTests/` — engine + sound catalog test suites (105 cases).
-- `scripts/` — test wrapper, app bundling, icon/sound generators, install, release.
+- `Tests/EyePauseCoreTests/` — engine, sound catalog, and probe-policy test suites (107 cases).
+- `scripts/` — test wrapper, privacy audit, app bundling, icon/sound generators, install, release.
 - `docs/design.md` — design rationale and architecture notes.
 - `docs/RELEASING.md` — maintainer release and notarization guide.
 - `.github/` — CI/release workflows, Dependabot, issue templates, PR template.

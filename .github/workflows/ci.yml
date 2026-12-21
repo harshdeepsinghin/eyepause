@@ -30,9 +30,7 @@ jobs:
         run: ./scripts/test.sh
 
       - name: Privacy checks
-        run: |
-          plutil -lint Support/PrivacyInfo.xcprivacy
-          ! grep -RInE 'URLSession|NSURLConnection|NWConnection|NWListener|CFSocket|CFStream|Telemetry|Analytics|Sentry|Firebase|Mixpanel|Amplitude|Segment' Sources
+        run: ./scripts/check-privacy.sh
 
       - name: Build app bundle
         run: ./scripts/build-app.sh

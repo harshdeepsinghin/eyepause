@@ -23,27 +23,46 @@ server, and without sending any information off your Mac.
 None of this data is uploaded. It never leaves your Mac unless you choose to copy it into a bug
 report or screenshot.
 
-## System checks EyePause performs
+## Purpose limitation: what is read, why, and when
 
-To decide whether a break should be held or counted as a natural break, EyePause reads
-system-provided status flags:
+EyePause applies **purpose limitation**: each system signal is read only for the feature that
+needs it, only when that feature needs it, and only in memory. Nothing from these checks is stored,
+logged with app names, or transmitted.
 
-- **Input idle time** via `CGEventSource` (whether you are actively using the Mac).
-- **Screen lock / console session state** via `CGSessionCopyCurrentDictionary`.
-- **Audio output and input activity** via CoreAudio device/process running flags.
-- **Camera-in-use state** via CoreMediaIO device running flags.
-- **Fullscreen window bounds and running applications** via public window-list and workspace APIs.
+| Signal | Purpose | When accessed | Default / control |
+|---|---|---|---|
+| Input idle time (`CGEventSource`) | Decide when a long absence counts as a natural break | Each timer tick while counting; not while paused, locked, or resting | Always on; threshold configurable via **Away reset** |
+| Screen lock / console state (`CGSessionCopyCurrentDictionary`; only the lock and console keys) | Pause the countdown and keep cards off the lock screen | Each timer tick | Always on |
+| Camera and microphone running flags (CoreMediaIO / CoreAudio device or per-process running state) | Hold a break during calls and recordings | **Only when a break is imminent (about 10.5 seconds before it), showing its heads-up, or already held/queued**, and only when call suppression is enabled | **On by default**; turn off in Settings → Breaks or the menu |
+| Audio output running flags (CoreAudio) | (a) Keep counting while watching or listening during long idle; (b) identify an audio-playing fullscreen browser as media | (a) **Only after idle reaches the natural-break threshold**; (b) only when a browser is frontmost, a break is imminent/held, and fullscreen suppression is enabled | (a) core away-reset behavior; (b) **on by default**, turn off in Settings → Breaks |
+| Fullscreen window bounds and running-app metadata (`NSWorkspace`, `CGWindowListCopyWindowInfo`) | Hold a break during fullscreen media, presentations, and call apps | **Only when a break is imminent, showing its heads-up, or held/queued**, and only when fullscreen suppression is enabled | **On by default**; turn off in Settings → Breaks or the menu |
+| Login-item status (`SMAppService`) | Show whether EyePause opens at login | Status is read when menu/settings refresh; registration or unregistration runs only when you toggle **Open at Login** | **Off by default**; explicit opt-in |
 
-These checks only read whether a device or application is active. EyePause does **not** open
-microphone or camera capture sessions, does not record audio or video, and does not capture
-screen contents. macOS privacy indicators belong to the apps actually using those devices.
+These checks read only whether a device or allowlisted application is active, plus transient
+window/process metadata used to show a hold reason. App names are never persisted. EyePause does
+**not** open microphone or camera capture sessions, does not record audio or video, and does not
+capture screen contents. macOS privacy indicators belong to the apps actually using those devices.
 
-## Permissions and login item
+## Least privilege by default
 
-- EyePause does **not** request Screen Recording, Accessibility, microphone, camera, Contacts,
-  Location, or Full Disk Access permissions.
-- **Open at Login** is optional and off unless you enable it. It uses Apple's `SMAppService`
-  login-item API. macOS may ask you to approve it in **System Settings → General → Login Items**.
+- **No TCC permissions requested:** EyePause ships with no microphone, camera, Screen Recording,
+  Accessibility, Contacts, Location, Apple Events, or Full Disk Access usage descriptions and does
+  not prompt for any of them.
+- **No entitlements or extra capabilities:** no network, file-access, device, or automation
+  entitlements; no privileged helpers; no launch agents or daemons.
+- **No background startup by default:** **Open at Login** is off until you explicitly enable it.
+- **Privacy-protective defaults:** call and fullscreen-media suppression are **on** by default,
+  and the app is local-only with zero third-party SDKs.
+- **On-demand probes:** camera, microphone, fullscreen, and audio checks are gated by
+  `SystemProbe` (unit-tested) so they only run for their stated purpose, not continuously while
+  you work. Opening the menu reuses the last gated result and never triggers probes on its own.
+- **Why not App Sandbox?** macOS App Sandbox blocks the CoreMediaIO device-running query that
+  detects whether a camera is in use; enabling it would silently break call/camera suppression.
+  EyePause therefore requests no entitlements or temporary exceptions at all rather than adding a
+  sandbox exception that would widen access.
+- **Enforced in CI:** [`scripts/check-privacy.sh`](scripts/check-privacy.sh) verifies the privacy
+  manifest, rejects permission usage descriptions, entitlements, and network/telemetry APIs, and
+  checks the privacy-protective defaults on every push and release.
 
 ## Alert sounds
 

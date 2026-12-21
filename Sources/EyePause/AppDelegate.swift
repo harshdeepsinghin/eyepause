@@ -27,6 +27,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var sleepStartedAt: Date?
     private var queuedAt: Date?
     private var resetNoticeUntil: Date?
+    /// Last purpose-limited suppression reason from `tick()`, reused by the menu so opening
+    /// the menu never triggers camera/microphone/fullscreen probes on its own.
+    private var lastSuppressionReason: String?
 
     // MARK: - Lifecycle
 
@@ -425,11 +428,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             idle = 0
             audioPlaying = false
         } else {
-            reason = context.suppressionReason()
+            let idleSeconds = context.idleSeconds()
+            idle = idleSeconds
+            // Purpose limitation: camera/microphone/fullscreen context is only inspected when a
+            // break is imminent, showing its heads-up, or held/queued. Audio output is only
+            // inspected once idle reaches the natural-break reset threshold.
+            let needsSuppression = SystemProbe.needsSuppressionCheck(
+                phase: engine.phase,
+                elapsed: engine.elapsed,
+                config: engine.config
+            )
+            reason = needsSuppression ? context.suppressionReason() : nil
             suppressed = reason != nil
-            idle = context.idleSeconds()
-            audioPlaying = context.isAudioPlaying()
+            audioPlaying = SystemProbe.needsAudioCheck(
+                idleSeconds: idleSeconds,
+                idleReset: engine.config.idleReset
+            ) ? context.isAudioPlaying() : false
         }
+        lastSuppressionReason = reason
 
         let events = engine.tick(
             now: now,
@@ -905,7 +921,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.removeAllItems()
         let now = Date()
         let paused = pausedUntil != nil
-        let reason = paused ? nil : context.suppressionReason()
+        let reason = paused ? nil : lastSuppressionReason
 
         let header: String
         if paused {

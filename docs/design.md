@@ -89,4 +89,10 @@ Blink tracking, camera gaze estimation, cloud sync, iOS app, multi-user profiles
   zip + SHA-256 artifact, CLI diagnostics.
 - Privacy/compliance: bundled `PrivacyInfo.xcprivacy` (no tracking, no collected data, UserDefaults
   reason CA92.1), privacy policy with Data Not Collected mapping, third-party notices, security
-  policy, and a CI guard that fails if network/telemetry APIs appear in `Sources/`.
+  policy, and `scripts/check-privacy.sh` in CI/release.
+- Purpose limitation / least privilege: `SystemProbe` gates camera, microphone, fullscreen, and
+  audio probes so they only run when the break is imminent/held or (for audio) idle has passed the
+  natural-break threshold. No TCC usage descriptions, no entitlements, no network/file-access
+  capabilities, no helpers/launch agents; call/fullscreen suppression on and Open at Login off by
+  default. App Sandbox is not enabled because it blocks CoreMediaIO camera-running detection; this
+  tradeoff is documented in `PRIVACY.md`.

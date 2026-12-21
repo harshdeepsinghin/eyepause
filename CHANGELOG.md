@@ -6,6 +6,28 @@ All notable changes to EyePause are documented here. The format is based on
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-22
+
+### Changed
+
+- **Purpose-limited system probes:** camera, microphone, and fullscreen checks now run only when
+  a break is imminent (about 10.5 seconds before), showing its heads-up, or held/queued. Audio
+  output is checked for natural-break resets only after idle reaches the away-reset threshold,
+  and for a fullscreen browser only while that browser is frontmost and playing audio. Probe
+  results stay in memory and are never persisted. Added unit-tested `SystemProbe` policy in
+  `EyePauseCore`.
+- **Enforced privacy guarantees:** new `scripts/check-privacy.sh` (run in CI and before releases)
+  verifies the privacy manifest, rejects permission usage descriptions, entitlements, and
+  network/telemetry APIs, checks privacy-protective defaults, and asserts system probes are only
+  called from the gated tick (the menu reuses the last gated result and never probes directly).
+- Documented purpose limitation, least-privilege defaults, and the App Sandbox tradeoff in
+  `PRIVACY.md` and `README.md`.
+
+### Fixed
+
+- Release `.sha256` files now contain only the archive file name, so checksums verify after
+  download from any directory.
+
 ## [1.1.0] - 2026-12-22
 
 ### Added
@@ -57,6 +79,7 @@ All notable changes to EyePause are documented here. The format is based on
   countdown, 10-second heads-up pill, non-modal 440×320 rest card, snooze, pause, call/fullscreen
   suppression, lock/sleep/away handling, welcome card, daily stats, and unit-tested break engine.
 
-[Unreleased]: https://github.com/harshdeepsinghin/eyepause/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/harshdeepsinghin/eyepause/compare/v1.1.1...HEAD
+[1.1.1]: https://github.com/harshdeepsinghin/eyepause/releases/tag/v1.1.1
 [1.1.0]: https://github.com/harshdeepsinghin/eyepause/releases/tag/v1.1.0
 [1.0.0]: https://github.com/harshdeepsinghin/eyepause/releases/tag/v1.0.0

@@ -49,9 +49,10 @@ paths when needed. On a full Xcode install, plain `swift test` also works.
   without discussing the need in an issue first.
 - **Keep the core testable.** Timing/state logic belongs in `EyePauseCore` with unit tests in
   `Tests/EyePauseCoreTests/`. Add a test that fails first, then make it pass.
-- **Respect privacy.** No analytics, telemetry, network calls, accounts, or background uploads.
-  Any new system probe must read only the minimum status needed and be documented in
-  [PRIVACY.md](PRIVACY.md).
+- **Respect privacy and purpose limitation.** No analytics, telemetry, network calls, accounts,
+  or background uploads. Any new system probe must read only the minimum status needed, be gated
+  so it runs only when its feature needs it, avoid requesting TCC permissions or entitlements,
+  and be documented in [PRIVACY.md](PRIVACY.md).
 - **Keep it calm.** EyePause should be noticeable without stealing focus, interrupting calls, or
   nagging. Avoid full-screen takeovers and blocking dialogs.
 - **Accessibility matters.** Give new controls clear labels, sensible keyboard behavior, and
@@ -65,6 +66,7 @@ paths when needed. On a full Xcode install, plain `swift test` also works.
 
 - [ ] The change is focused and has a clear rationale.
 - [ ] `./scripts/test.sh` passes.
+- [ ] `./scripts/check-privacy.sh` passes.
 - [ ] `./scripts/build-app.sh` succeeds.
 - [ ] User-facing behavior was smoke-tested (for example with `--demo`, `--open-settings`, or
       `--render-preview <dir>`).
